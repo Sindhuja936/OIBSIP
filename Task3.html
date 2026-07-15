@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Temperature Converter — Instrument Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430;
+    --panel:#212C3B;
+    --panel-raised:#2A3644;
+    --hairline:#3B4859;
+    --ivory:#E8E4D8;
+    --ivory-dim:#8D96A3;
+    --celsius:#4FA8C7;
+    --fahrenheit:#C97B3D;
+    --kelvin:#8FBF9F;
+    --alert:#D8564A;
+    --mercury:#D8564A;
+    --shadow: 0 20px 50px rgba(0,0,0,0.45);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(79,168,199,0.08), transparent 45%),
+      radial-gradient(circle at 85% 90%, rgba(201,123,61,0.08), transparent 45%),
+      var(--ink);
+    color: var(--ivory);
+    font-family: 'Inter', sans-serif;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding: 56px 20px;
+  }
+
+  .frame{
+    width: 100%;
+    max-width: 920px;
+  }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    color: var(--ivory-dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  h1{
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 800;
+    font-size: clamp(28px, 4.5vw, 42px);
+    letter-spacing: -0.01em;
+    margin: 0 0 6px 0;
+  }
+
+  .sub{
+    color: var(--ivory-dim);
+    font-size: 14.5px;
+    margin: 0 0 36px 0;
+    max-width: 56ch;
+    line-height: 1.55;
+  }
+
+  .instrument{
+    display:grid;
+    grid-template-columns: 140px 1fr;
+    gap: 28px;
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+    padding: 32px;
+    box-shadow: var(--shadow);
+  }
+
+  /* --- Thermometer signature element --- */
+  .gauge-col{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+
+  .bulb-wrap{
+    position: relative;
+    width: 46px;
+    height: 300px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+  }
+
+  .tube{
+    position:relative;
+    width: 14px;
+    height: 260px;
+    background: var(--panel-raised);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    overflow:hidden;
+    display:flex;
+    align-items:flex-end;
+  }
+
+  .mercury{
+    width: 100%;
+    height: 8%;
+    background: linear-gradient(180deg, var(--mercury), #9c342a);
+    transition: height 0.6s cubic-bezier(.4,0,.2,1), background 0.6s ease;
+    border-radius: 0 0 8px 8px;
+  }
+
+  .bulb{
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(160deg, var(--mercury), #8f2f26);
+    border: 1px solid var(--hairline);
+    margin-top: -8px;
+    box-shadow: 0 0 0 6px var(--panel), inset -6px -6px 10px rgba(0,0,0,0.25);
+    transition: background 0.6s ease;
+  }
+
+  .gauge-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ivory-dim);
+    letter-spacing: 0.14em;
+    text-align:center;
+  }
+
+  .gauge-reading{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ivory);
+  }
+
+  /* --- Control panel --- */
+  .controls{
+    display:flex;
+    flex-direction:column;
+    gap: 22px;
+  }
+
+  .field-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ivory-dim);
+    margin-bottom: 10px;
+    display:block;
+  }
+
+  .value-row{
+    display:flex;
+    gap: 12px;
+  }
+
+  #tempInput{
+    flex: 1;
+    background: var(--panel-raised);
+    border: 1px solid var(--hairline);
+    color: var(--ivory);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    padding: 14px 16px;
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  #tempInput:focus{
+    border-color: var(--celsius);
+    box-shadow: 0 0 0 3px rgba(79,168,199,0.18);
+  }
+
+  #tempInput.invalid{
+    border-color: var(--alert);
+    box-shadow: 0 0 0 3px rgba(216,86,74,0.18);
+  }
+
+  .unit-toggle{
+    display:flex;
+    gap: 8px;
+  }
+
+  .unit-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--panel-raised);
+    border: 1px solid var(--hairline);
+    color: var(--ivory-dim);
+    padding: 10px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .unit-btn:hover{ color: var(--ivory); }
+
+  .unit-btn.active[data-unit="C"]{ background: var(--celsius); border-color: var(--celsius); color: #0f2129; }
+  .unit-btn.active[data-unit="F"]{ background: var(--fahrenheit); border-color: var(--fahrenheit); color: #2a1608; }
+  .unit-btn.active[data-unit="K"]{ background: var(--kelvin); border-color: var(--kelvin); color: #0f2416; }
+
+  .error-msg{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    color: var(--alert);
+    min-height: 18px;
+    display:flex;
+    align-items:center;
+    gap: 6px;
+  }
+
+  .error-msg::before{
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--alert);
+    display: inline-block;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .error-msg.show::before{ opacity: 1; }
+
+  .convert-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--ivory);
+    color: var(--ink);
+    border: none;
+    border-radius: 10px;
+    padding: 15px 20px;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease;
+  }
+
+  .convert-btn:hover{ background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,0.3); transform: translateY(-1px); }
+  .convert-btn:active{ transform: translateY(0); }
+  .convert-btn:disabled{ opacity: 0.4; cursor: not-allowed; box-shadow: none; transform: none; }
+
+  .readouts{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .readout-card{
+    background: var(--panel-raised);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 16px 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .readout-card::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height: 3px;
+  }
+  .readout-card[data-unit="C"]::before{ background: var(--celsius); }
+  .readout-card[data-unit="F"]::before{ background: var(--fahrenheit); }
+  .readout-card[data-unit="K"]::before{ background: var(--kelvin); }
+
+  .readout-card.source{
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent);
+  }
+
+  .readout-name{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ivory-dim);
+    margin-bottom: 8px;
+  }
+
+  .readout-value{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ivory);
+    line-height: 1;
+  }
+
+  .readout-value .unit-sym{
+    font-size: 14px;
+    color: var(--ivory-dim);
+    margin-left: 3px;
+    font-weight: 500;
+  }
+
+  .readout-tag{
+    position:absolute;
+    top: 12px; right: 12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--ivory-dim);
+    text-transform: uppercase;
+    opacity: 0;
+  }
+  .readout-card.source .readout-tag{ opacity: 1; }
+
+  footer{
+    margin-top: 22px;
+    text-align:center;
+    color: var(--ivory-dim);
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+
+  @media (max-width: 620px){
+    .instrument{ grid-template-columns: 1fr; }
+    .gauge-col{ flex-direction: row; height: auto; }
+    .bulb-wrap{ width: 260px; height: 46px; flex-direction: row; align-items:center; }
+    .tube{ width: 220px; height: 14px; flex-direction: row; }
+    .mercury{ height: 100%; width: 8%; border-radius: 8px 0 0 8px; }
+    .bulb{ margin-top: 0; margin-left: -8px; }
+    .readouts{ grid-template-columns: 1fr; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .mercury{ transition: none; }
+    .convert-btn{ transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <div class="eyebrow">Instrument No. 03 — Thermometric Conversion</div>
+  <h1>Temperature Converter</h1>
+  <p class="sub">Enter a reading, select its source scale, and convert. All three scales are displayed simultaneously once a valid reading is recorded.</p>
+
+  <div class="instrument">
+
+    <div class="gauge-col">
+      <div class="bulb-wrap">
+        <div class="tube">
+          <div class="mercury" id="mercury"></div>
+        </div>
+        <div class="bulb" id="bulb"></div>
+      </div>
+      <div class="gauge-label">READING</div>
+      <div class="gauge-reading" id="gaugeReading">—</div>
+    </div>
+
+    <div class="controls">
+
+      <div>
+        <label class="field-label" for="tempInput">Temperature value</label>
+        <div class="value-row">
+          <input type="text" id="tempInput" inputmode="decimal" placeholder="e.g. 37" autocomplete="off">
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label">Source scale</label>
+        <div class="unit-toggle" id="unitToggle">
+          <button type="button" class="unit-btn active" data-unit="C">°C Celsius</button>
+          <button type="button" class="unit-btn" data-unit="F">°F Fahrenheit</button>
+          <button type="button" class="unit-btn" data-unit="K">K Kelvin</button>
+        </div>
+      </div>
+
+      <div class="error-msg" id="errorMsg"></div>
+
+      <button type="button" class="convert-btn" id="convertBtn">Convert</button>
+
+      <div class="readouts">
+        <div class="readout-card" data-unit="C" id="cardC">
+          <span class="readout-tag">source</span>
+          <div class="readout-name">Celsius</div>
+          <div class="readout-value" id="valC">—<span class="unit-sym">°C</span></div>
+        </div>
+        <div class="readout-card" data-unit="F" id="cardF">
+          <span class="readout-tag">source</span>
+          <div class="readout-name">Fahrenheit</div>
+          <div class="readout-value" id="valF">—<span class="unit-sym">°F</span></div>
+        </div>
+        <div class="readout-card" data-unit="K" id="cardK">
+          <span class="readout-tag">source</span>
+          <div class="readout-name">Kelvin</div>
+          <div class="readout-value" id="valK">—<span class="unit-sym">K</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>Absolute zero floor enforced · −273.15 °C / −459.67 °F / 0 K</footer>
+</div>
+
+<script>
+  const tempInput = document.getElementById('tempInput');
+  const unitToggle = document.getElementById('unitToggle');
+  const errorMsg = document.getElementById('errorMsg');
+  const convertBtn = document.getElementById('convertBtn');
+  const mercury = document.getElementById('mercury');
+  const bulb = document.getElementById('bulb');
+  const gaugeReading = document.getElementById('gaugeReading');
+
+  const cards = { C: document.getElementById('cardC'), F: document.getElementById('cardF'), K: document.getElementById('cardK') };
+  const vals  = { C: document.getElementById('valC'), F: document.getElementById('valF'), K: document.getElementById('valK') };
+
+  let sourceUnit = 'C';
+
+  unitToggle.addEventListener('click', (e) => {
+    const btn = e.target.closest('.unit-btn');
+    if (!btn) return;
+    sourceUnit = btn.dataset.unit;
+    [...unitToggle.children].forEach(b => b.classList.toggle('active', b === btn));
+    [...Object.values(cards)].forEach(c => c.classList.remove('source'));
+    cards[sourceUnit].classList.add('source');
+    clearError();
+  });
+
+  function clearError(){
+    errorMsg.textContent = '';
+    errorMsg.classList.remove('show');
+    tempInput.classList.remove('invalid');
+  }
+
+  function setError(msg){
+    errorMsg.textContent = msg;
+    errorMsg.classList.add('show');
+    tempInput.classList.add('invalid');
+  }
+
+  // Absolute zero floors per scale
+  const FLOORS = { C: -273.15, F: -459.67, K: 0 };
+
+  function toCelsius(value, unit){
+    if (unit === 'C') return value;
+    if (unit === 'F') return (value - 32) * (5/9);
+    if (unit === 'K') return value - 273.15;
+  }
+
+  function fromCelsius(c){
+    return {
+      C: c,
+      F: c * (9/5) + 32,
+      K: c + 273.15
+    };
+  }
+
+  function validate(raw){
+    if (raw.trim() === '') return { ok:false, msg: 'Enter a numeric temperature value.' };
+    const num = Number(raw);
+    if (Number.isNaN(num) || !/^-?\d*\.?\d+$/.test(raw.trim())) {
+      return { ok:false, msg: 'Only numeric values are accepted (e.g. -12, 98.6).' };
+    }
+    if (num < FLOORS[sourceUnit]) {
+      return { ok:false, msg: `Value is below absolute zero for °${sourceUnit}.` };
+    }
+    return { ok:true, value: num };
+  }
+
+  function updateGauge(celsius){
+    // Map -50..50 C to 5%..95% fill for a readable visual
+    const clamped = Math.max(-90, Math.min(120, celsius));
+    const pct = ((clamped + 90) / 210) * 90 + 5;
+    mercury.style.height = pct + '%';
+
+    let hue;
+    if (celsius <= 0) hue = '#4FA8C7';
+    else if (celsius <= 37) hue = '#D8564A';
+    else hue = '#C93A2E';
+    mercury.style.background = `linear-gradient(180deg, ${hue}, #7a241c)`;
+    bulb.style.background = `linear-gradient(160deg, ${hue}, #7a241c)`;
+
+    gaugeReading.textContent = celsius.toFixed(1) + '°C';
+  }
+
+  function runConversion(){
+    const check = validate(tempInput.value);
+    if (!check.ok){
+      setError(check.msg);
+      return;
+    }
+    clearError();
+
+    const c = toCelsius(check.value, sourceUnit);
+    const results = fromCelsius(c);
+
+    vals.C.innerHTML = results.C.toFixed(2) + '<span class="unit-sym">°C</span>';
+    vals.F.innerHTML = results.F.toFixed(2) + '<span class="unit-sym">°F</span>';
+    vals.K.innerHTML = results.K.toFixed(2) + '<span class="unit-sym">K</span>';
+
+    updateGauge(c);
+  }
+
+  convertBtn.addEventListener('click', runConversion);
+  tempInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runConversion(); });
+  tempInput.addEventListener('input', clearError);
+
+  // initialize
+  cards.C.classList.add('source');
+  mercury.style.height = '35%';
+</script>
+
+</body>
+</html>
